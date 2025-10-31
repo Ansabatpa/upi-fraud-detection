@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Real-Time Fraud Detection</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: white;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .status {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #51cf66;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            margin-right: 5px;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .stat-card {
+            background: #16213e;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        
+        .stat-label {
+            font-size: 1rem;
+            color: #8892b0;
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 3rem;
+            font-weight: bold;
+        }
+        
+        .transactions {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 30px 30px;
+        }
+        
+        .transactions h2 {
+            margin-bottom: 20px;
+        }
+        
+        .txn-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .txn-item {
+            background: #16213e;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .txn-item.fraud {
+            border-left: 5px solid #ff6b6b;
+        }
+        
+        .txn-item.safe {
+            border-left: 5px solid #51cf66;
+        }
+        
+        .txn-info {
+            flex: 1;
+        }
+        
+        .txn-amount {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .txn-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .txn-badge.high {
+            background: #ff6b6b;
+        }
+        
+        .txn-badge.medium {
+            background: #ffd93d;
+            color: #333;
+        }
+        
+        .txn-badge.low {
+            background: #51cf66;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔴 Real-Time Fraud Detection</h1>
+        <p><span class="status"></span> LIVE - Monitoring UPI Transactions</p>
+    </div>
+    
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Transactions</div>
+            <div class="stat-value" id="total">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Fraud Detected</div>
+            <div class="stat-value" id="fraud" style="color: #ff6b6b;">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Safe Transactions</div>
+            <div class="stat-value" id="safe" style="color: #51cf66;">0</div>
+        </div>
+    </div>
+    
+    <div class="transactions">
+        <h2>🔔 Live Transaction Stream</h2>
+        <div class="txn-list" id="txnList"></div>
+    </div>
+    
+    <script>
+        const socket = io();
+        
+        socket.on('connect', () => {
+            console.log('Connected to server');
+        });
+        
+        socket.on('new_transaction', (data) => {
+            const txn = data.transaction;
+            const stats = data.stats;
+            
+            // Update stats
+            document.getElementById('total').textContent = stats.total;
+            document.getElementById('fraud').textContent = stats.fraud;
+            document.getElementById('safe').textContent = stats.safe;
+            
+            // Add transaction to list
+            const txnList = document.getElementById('txnList');
+            const txnDiv = document.createElement('div');
+            txnDiv.className = `txn-item ${txn.is_fraud ? 'fraud' : 'safe'}`;
+            
+            txnDiv.innerHTML = `
+                <div class="txn-info">
+                    <div class="txn-amount">₹${txn.amount.toLocaleString()}</div>
+                    <div>
+                        ${txn.is_fraud ? '🚨' : '✅'} ${txn.id} 
+                        <span class="txn-badge ${txn.risk_level.toLowerCase()}">${txn.risk_level}</span>
+                        ${txn.time}
+                    </div>
+                    <div style="margin-top: 5px; color: #8892b0; font-size: 0.9rem;">
+                        Fraud Probability: ${(txn.probability * 100).toFixed(1)}%
+                    </div>
+                </div>
+            `;
+            
+            txnList.insertBefore(txnDiv, txnList.firstChild);
+            
+            // Keep only last 20
+            while (txnList.children.length > 20) {
+                txnList.removeChild(txnList.lastChild);
+            }
+        });
+    </script>
+</body>
+</html>

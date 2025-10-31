@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔒 UPI Fraud Detector - Advanced AI System</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--gradient);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            z-index: -1;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveBackground 20s linear infinite;
+        }
+        
+        @keyframes moveBackground {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 30px 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideDown 0.6s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .header-left h1 {
+            font-size: 2.5rem;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+        
+        .header-left p {
+            color: #666;
+            font-size: 1rem;
+        }
+        
+        .header-right {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .header-btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .header-btn.primary {
+            background: var(--gradient);
+            color: white;
+        }
+        
+        .header-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.6s ease-out forwards;
+            opacity: 0;
+        }
+        
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: var(--gradient);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card.total .stat-icon { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .stat-card.fraud .stat-icon { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; }
+        .stat-card.safe .stat-icon { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+        .stat-card.rate .stat-icon { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; }
+        
+        .stat-label {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #1a1a2e;
+        }
+        
+        .stat-trend {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #10b981;
+        }
+        
+        /* Main Content Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .panel h2 {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            color: var(--dark);
+        }
+        
+        /* Form Styles */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+        
+        .quick-test-btns {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-btn {
+            flex: 1;
+            min-width: 200px;
+            padding: 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .quick-btn:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+        
+        .quick-btn .icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .quick-btn .label {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+        
+        .quick-btn .desc {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            background: var(--gradient);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Poppins', sans-serif;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+        }
+        
+        .submit-btn:active {
+            transform: translateY(-1px);
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Transactions List */
+        .txn-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .txn-item {
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 15px;
+            animation: slideInRight 0.5s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .txn-item.fraud {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-left: 5px solid #ef4444;
+        }
+        
+        .txn-item.safe {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-left: 5px solid #10b981;
+        }
+        
+        .txn-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .txn-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+        
+        .txn-badge.high { background: #ef4444; color: white; }
+        .txn-badge.medium { background: #f59e0b; color: white; }
+        .txn-badge.low { background: #10b981; color: white; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #666;
+        }
+        
+        .empty-state .icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .header-left h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            background-color: #1a1a2e;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 8px 12px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.85rem;
+        }
+        
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1><i class="fas fa-shield-halved"></i> UPI Fraud Detector</h1>
+                <p>Advanced AI-Powered Real-Time Fraud Detection System</p>
+            </div>
+            <div class="header-right">
+                <button class="header-btn" onclick="refreshStats()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="header-btn primary" onclick="window.open('http://localhost:8000/docs', '_blank')">
+                    <i class="fas fa-book"></i> API Docs
+                </button>
+            </div>
+        </div>
+        
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card total">
+                <div class="stat-icon">
+                    <i class="fas fa-database"></i>
+                </div>
+                <div class="stat-label">Total Transactions</div>
+                <div class="stat-value" id="totalStat">0</div>
+                <div class="stat-trend"><i class="fas fa-arrow-up"></i> Live Count</div>
+            </div>
+            
+            <div class="stat-card fraud">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-label">Fraud Detected</div>
+                <div class="stat-value" id="fraudStat">0</div>
+                <div class="stat-trend" id="fraudRate">0% Detection Rate</div>
+            </div>
+            
+            <div class="stat-card safe">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-label">Safe Transactions</div>
+                <div class="stat-value" id="safeStat">0</div>
+                <div class="stat-trend"><i class="fas fa-shield-alt"></i> Protected</div>
+            </div>
+            
+            <div class="stat-card rate">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-label">Success Rate</div>
+                <div class="stat-value" id="successRate">100%</div>
+                <div class="stat-trend"><i class="fas fa-fire"></i> High Accuracy</div>
+            </div>
+        </div>
+        
+        <!-- Main Content Grid -->
+        <div class="main-grid">
+            <!-- Check Transaction Panel -->
+            <div class="panel">
+                <h2><i class="fas fa-search"></i> Check Transaction</h2>
+                
+                <!-- Quick Test Buttons -->
+                <div class="quick-test-btns">
+                    <div class="quick-btn" onclick="loadSuspicious()">
+                        <div class="icon">🚨</div>
+                        <div class="label">Suspicious</div>
+                        <div class="desc">High-risk transaction</div>
+                    </div>
+                    <div class="quick-btn" onclick="loadNormal()">
+                        <div class="icon">✅</div>
+                        <div class="label">Normal</div>
+                        <div class="desc">Regular transaction</div>
+                    </div>
+                </div>
+                
+                <!-- Form -->
+                <form id="fraudForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label><i class="fas fa-rupee-sign"></i> Amount (₹)</label>
+                            <input type="number" name="amount" step="0.01" required value="5000">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-clock"></i> Hour (0-23)</label>
+                            <input type="number" name="hour" min="0" max="23" required value="14">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-calendar"></i> Day</label>
+                            <select name="day_of_week" required>
+                                <option value="0">Monday</option>
+                                <option value="1">Tuesday</option>
+                                <option value="2" selected>Wednesday</option>
+                                <option value="3">Thursday</option>
+                                <option value="4">Friday</option>
+                                <option value="5">Saturday</option>
+                                <option value="6">Sunday</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-calendar-week"></i> Weekend?</label>
+                            <select name="is_weekend" required>
+                                <option value="0" selected>No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-moon"></i> Night?</label>
+                            <select name="is_night" required>
+                                <option value="0" selected>No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>User Avg (₹)</label>
+                            <input type="number" name="user_avg_amount" step="0.01" required value="10000">
+                        </div>
+                        <div class="form-group">
+                            <label>User Std (₹)</label>
+                            <input type="number" name="user_std_amount" step="0.01" required value="5000">
+                        </div>
+                        <div class="form-group">
+                            <label>Txn Count</label>
+                            <input type="number" name="user_txn_count" required value="100">
+                        </div>
+                        <div class="form-group">
+                            <label>Deviation</label>
+                            <input type="number" name="amount_deviation" step="0.01" required value="1.0">
+                        </div>
+                        <div class="form-group">
+                            <label>Type</label>
+                            <select name="transaction_type_encoded" required>
+                                <option value="0" selected>PAYMENT</option>
+                                <option value="1">TRANSFER</option>
+                                <option value="2">CASH_OUT</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Channel</label>
+                            <select name="channel_encoded" required>
+                                <option value="0" selected>Mobile</option>
+                                <option value="1">Web</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Latitude</label>
+                            <input type="number" name="location_lat" step="0.0001" required value="28.6139">
+                        </div>
+                        <div class="form-group">
+                            <label>Longitude</label>
+                            <input type="number" name="location_lon" step="0.0001" required value="77.2090">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-search"></i> Analyze Transaction
+                    </button>
+                </form>
+                
+                <!-- Loading -->
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="color: var(--primary); font-weight: 600;">Analyzing transaction...</p>
+                </div>
+            </div>
+            
+            <!-- Transaction History Panel -->
+            <div class="panel">
+                <h2><i class="fas fa-history"></i> Transaction History</h2>
+                
+                <div id="emptyState" class="empty-state">
+                    <div class="icon"><i class="fas fa-inbox"></i></div>
+                    <h3>No Transactions Yet</h3>
+                    <p>Submit a transaction to see results here</p>
+                </div>
+                
+                <div class="txn-list" id="txnList" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <!-- Analytics Panel -->
+        <div class="panel" style="margin-top: 25px;">
+            <h2><i class="fas fa-chart-bar"></i> Real-Time Analytics</h2>
+            <div class="chart-container">
+                <canvas id="fraudChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        let fraudChartInstance = null;
+        let chartData = { fraud: 0, safe: 0 };
+        
+        // Initialize Chart
+        function initChart() {
+            const ctx = document.getElementById('fraudChart').getContext('2d');
+            fraudChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fraud Detected', 'Safe Transactions'],
+                    datasets: [{
+                        data: [0, 0],
+                        backgroundColor: ['#ef4444', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 14, family: 'Poppins' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        initChart();
+        
+        // Load test data
+        function loadSuspicious() {
+            document.querySelector('[name="amount"]').value = 95000;
+            document.querySelector('[name="hour"]').value = 23;
+            document.querySelector('[name="is_night"]').value = 1;
+            document.querySelector('[name="is_weekend"]').value = 1;
+            document.querySelector('[name="amount_deviation"]').value = 18;
+        }
+        
+        function loadNormal() {
+            document.querySelector('[name="amount"]').value = 2500;
+            document.querySelector('[name="hour"]').value = 14;
+            document.querySelector('[name="is_night"]').value = 0;
+            document.querySelector('[name="is_weekend"]').value = 0;
+            document.querySelector('[name="amount_deviation"]').value = 0.5;
+        }
+        
+        // Form submission
+        document.getElementById('fraudForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            document.getElementById('loading').classList.add('show');
+            
+            const formData = new FormData(this);
+            const data = {};
+            for (let [key, value] of formData.entries()) {
+                data[key] = parseFloat(value);
+            }
+            
+            try {
+                const response = await fetch('/api/check_transaction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                document.getElementById('loading').classList.remove('show');
+                
+                if (!result.success) {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                alert('Error: ' + error.message + '\n\nMake sure API is running on port 8000');
+            }
+        });
+        
+        // Handle new transactions
+        socket.on('new_transaction', (data) => {
+            const txn = data.transaction;
+            const stats = data.stats;
+            
+            // Update stats
+            document.getElementById('totalStat').textContent = stats.total.toLocaleString();
+            document.getElementById('fraudStat').textContent = stats.fraud.toLocaleString();
+            document.getElementById('safeStat').textContent = stats.safe.toLocaleString();
+            
+            const fraudRate = stats.total > 0 ? ((stats.fraud / stats.total) * 100).toFixed(1) : 0;
+            document.getElementById('fraudRate').innerHTML = `${fraudRate}% Detection Rate`;
+            
+            const successRate = stats.total > 0 ? (((stats.safe / stats.total) * 100).toFixed(1)) : 100;
+            document.getElementById('successRate').textContent = successRate + '%';
+            
+            // Update chart
+            fraudChartInstance.data.datasets[0].data = [stats.fraud, stats.safe];
+            fraudChartInstance.update();
+            
+            // Hide empty state
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('txnList').style.display = 'block';
+            
+            // Add transaction
+            const txnList = document.getElementById('txnList');
+            const txnDiv = document.createElement('div');
+            txnDiv.className = `txn-item ${txn.is_fraud ? 'fraud' : 'safe'}`;
+            
+            txnDiv.innerHTML = `
+                <div class="txn-header">
+                    <div>
+                        <span style="font-size: 1.5rem; margin-right: 10px;">${txn.is_fraud ? '🚨' : '✅'}</span>
+                        <strong style="font-size: 1.1rem;">${txn.id}</strong>
+                    </div>
+                    <span class="txn-badge ${txn.risk_level.toLowerCase()}">${txn.risk_level}</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; color: #666; font-size: 0.9rem;">
+                    <div><strong>Amount:</strong> ₹${txn.amount.toLocaleString()}</div>
+                    <div><strong>Probability:</strong> ${(txn.probability * 100).toFixed(1)}%</div>
+                    <div><strong>Time:</strong> ${txn.time}</div>
+                    <div><strong>Status:</strong> ${txn.is_fraud ? 'BLOCKED' : 'APPROVED'}</div>
+                </div>
+            `;
+            
+            txnList.insertBefore(txnDiv, txnList.firstChild);
+            
+            // Keep only last 20
+            while (txnList.children.length > 20) {
+                txnList.removeChild(txnList.lastChild);
+            }
+        });
+        
+        function refreshStats() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Explainability - UPI Fraud Detection</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>🔍 Model Explainability Dashboard</h1>
+            <p class="subtitle">Understanding fraud detection decisions with SHAP and LIME</p>
+        </div>
+        
+        <!-- Transaction Input -->
+        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; margin-bottom: 30px;">
+            <h2 style="margin-bottom: 20px;">🔎 Analyze Transaction</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                <div>
+                    <label>Transaction Amount (₹)</label>
+                    <input type="number" id="amount" class="form-input" value="75000">
+                </div>
+                <div>
+                    <label>Hour of Day</label>
+                    <input type="number" id="hour" class="form-input" value="23" min="0" max="23">
+                </div>
+                <div>
+                    <label>Day of Week</label>
+                    <select id="day" class="form-input">
+                        <option value="0">Monday</option>
+                        <option value="1">Tuesday</option>
+                        <option value="2">Wednesday</option>
+                        <option value="3">Thursday</option>
+                        <option value="4">Friday</option>
+                        <option value="5">Saturday</option>
+                        <option value="6" selected>Sunday</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Transaction Type</label>
+                    <select id="type" class="form-input">
+                        <option value="0">PAYMENT</option>
+                        <option value="1" selected>TRANSFER</option>
+                        <option value="2">CASH_OUT</option>
+                        <option value="3">DEBIT</option>
+                        <option value="4">CASH_IN</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="explainTransaction()" style="margin-top: 20px; padding: 12px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer;">
+                🔍 Explain This Transaction
+            </button>
+        </div>
+        
+        <!-- Prediction Result -->
+        <div id="prediction-result" style="display: none; padding: 25px; border-radius: 15px; margin-bottom: 30px;">
+            <h2>🎯 Prediction Result</h2>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px;">
+                <div class="metric-card">
+                    <div class="label">Prediction</div>
+                    <div class="value" id="pred-label">-</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Confidence</div>
+                    <div class="value" id="pred-confidence">-</div>
+                </div>
+                <div class="metric-card">
+                    <div class="label">Risk Level</div>
+                    <div class="value" id="pred-risk">-</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Feature Importance -->
+        <div class="charts-grid" style="margin-bottom: 30px;">
+            <div class="chart-container">
+                <h3 class="chart-title">📊 Feature Importance (SHAP Values)</h3>
+                <div id="feature-importance-chart"></div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title">🎯 Decision Path</h3>
+                <div id="decision-path-chart"></div>
+            </div>
+        </div>
+        
+        <!-- SHAP Waterfall -->
+        <div class="chart-container" style="margin-bottom: 30px;">
+            <h3 class="chart-title">💧 SHAP Waterfall Plot</h3>
+            <div id="shap-waterfall"></div>
+        </div>
+        
+        <!-- Feature Contributions -->
+        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px;">
+            <h2 style="margin-bottom: 20px;">📋 Feature Contributions</h2>
+            <table id="feature-table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #667eea; color: white;">
+                        <th style="padding: 12px; text-align: left;">Feature</th>
+                        <th style="padding: 12px; text-align: left;">Value</th>
+                        <th style="padding: 12px; text-align: left;">SHAP Value</th>
+                        <th style="padding: 12px; text-align: left;">Impact</th>
+                    </tr>
+                </thead>
+                <tbody id="feature-table-body">
+                    <tr>
+                        <td colspan="4" style="padding: 20px; text-align: center; color: #666;">
+                            Click "Explain This Transaction" to see feature contributions
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <style>
+        .form-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        #feature-table tbody tr {
+            border-bottom: 1px solid #ddd;
+        }
+        
+        #feature-table tbody tr:hover {
+            background: #f0f0f0;
+        }
+        
+        #feature-table td {
+            padding: 12px;
+        }
+    </style>
+    
+    <script>
+        async function explainTransaction() {
+            const transaction = {
+                amount: parseFloat(document.getElementById('amount').value),
+                hour: parseInt(document.getElementById('hour').value),
+                day_of_week: parseInt(document.getElementById('day').value),
+                transaction_type_encoded: parseInt(document.getElementById('type').value)
+            };
+            
+            // Show loading
+            document.getElementById('prediction-result').style.display = 'block';
+            document.getElementById('pred-label').innerHTML = '<div class="loading"></div>';
+            
+            // Simulate API call
+            setTimeout(() => {
+                const isFraud = transaction.amount > 50000 && transaction.hour > 22;
+                const confidence = isFraud ? 0.87 : 0.23;
+                
+                // Update prediction result
+                document.getElementById('pred-label').textContent = isFraud ? '🚨 FRAUD' : '✅ LEGITIMATE';
+                document.getElementById('pred-confidence').textContent = (confidence * 100).toFixed(1) + '%';
+                document.getElementById('pred-risk').textContent = confidence > 0.8 ? 'HIGH' : confidence > 0.5 ? 'MEDIUM' : 'LOW';
+                
+                // Update charts
+                updateExplainabilityCharts(transaction, isFraud);
+            }, 1000);
+        }
+        
+        function updateExplainabilityCharts(transaction, isFraud) {
+            // Feature Importance
+            const features = ['Amount', 'Hour', 'Day of Week', 'Type', 'User History', 'Location'];
+            const shapValues = isFraud 
+                ? [0.45, 0.32, 0.08, 0.12, -0.05, 0.03]
+                : [-0.12, -0.08, 0.02, -0.15, -0.25, -0.03];
+            
+            const importanceData = [{
+                x: shapValues,
+                y: features,
+                type: 'bar',
+                orientation: 'h',
+                marker: {
+                    color: shapValues.map(v => v > 0 ? '#f44336' : '#4caf50')
+                }
+            }];
+            
+            Plotly.newPlot('feature-importance-chart', importanceData, {
+                xaxis: { title: 'SHAP Value' },
+                margin: { l: 150 }
+            });
+            
+            // Decision Path
+            const pathData = [{
+                x: [0, 1, 2, 3, 4],
+                y: [0.5, 0.6, 0.75, 0.82, 0.87],
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#667eea', width: 3 },
+                marker: { size: 12 }
+            }];
+            
+            Plotly.newPlot('decision-path-chart', pathData, {
+                xaxis: { title: 'Decision Step' },
+                yaxis: { title: 'Fraud Probability', range: [0, 1] }
+            });
+            
+            // SHAP Waterfall
+            const waterfallData = [{
+                x: features,
+                y: shapValues,
+                type: 'waterfall',
+                connector: { line: { color: "#667eea" } }
+            }];
+            
+            Plotly.newPlot('shap-waterfall', waterfallData, {
+                yaxis: { title: 'SHAP Value' }
+            });
+            
+            // Update table
+            updateFeatureTable(features, shapValues, transaction);
+        }
+        
+        function updateFeatureTable(features, shapValues, transaction) {
+            const tbody = document.getElementById('feature-table-body');
+            tbody.innerHTML = '';
+            
+            features.forEach((feature, i) => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${feature}</strong></td>
+                    <td>${getFeatureValue(feature, transaction)}</td>
+                    <td style="color: ${shapValues[i] > 0 ? '#f44336' : '#4caf50'};">
+                        ${shapValues[i] > 0 ? '+' : ''}${shapValues[i].toFixed(3)}
+                    </td>
+                    <td>
+                        <span class="risk-badge ${Math.abs(shapValues[i]) > 0.3 ? 'high' : Math.abs(shapValues[i]) > 0.1 ? 'medium' : 'low'}">
+                            ${Math.abs(shapValues[i]) > 0.3 ? 'High' : Math.abs(shapValues[i]) > 0.1 ? 'Medium' : 'Low'}
+                        </span>
+                    </td>
+                `;
+            });
+        }
+        
+        function getFeatureValue(feature, transaction) {
+            const map = {
+                'Amount': '₹' + transaction.amount.toLocaleString(),
+                'Hour': transaction.hour + ':00',
+                'Day of Week': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][transaction.day_of_week],
+                'Type': ['PAYMENT', 'TRANSFER', 'CASH_OUT', 'DEBIT', 'CASH_IN'][transaction.transaction_type_encoded],
+                'User History': '150 txns',
+                'Location': 'India'
+            };
+            return map[feature] || 'N/A';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPI Fraud Detection - Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .result {
+            display: none;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            animation: slideIn 0.5s ease-in-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result.show { display: block; }
+        
+        .result.fraud {
+            background: #ffebee;
+            border: 3px solid #f44336;
+        }
+        
+        .result.legitimate {
+            background: #e8f5e9;
+            border: 3px solid #4caf50;
+        }
+        
+        .result h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+        
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .result-item label {
+            display: block;
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        
+        .result-item .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .nav-links {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .nav-links a {
+            display: inline-block;
+            margin: 0 10px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        
+        .nav-links a:hover {
+            background: #764ba2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 UPI Fraud Detection System</h1>
+        <p class="subtitle">Real-time fraud detection powered by AI</p>
+        
+        <div class="form-section">
+            <h3 style="margin-bottom: 20px;">🔍 Check Transaction</h3>
+            <form id="fraudForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Transaction Amount (₹)</label>
+                        <input type="number" name="amount" step="0.01" required value="5000">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Hour (0-23)</label>
+                        <input type="number" name="hour" min="0" max="23" required value="14">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Day of Week</label>
+                        <select name="day_of_week" required>
+                            <option value="0">Monday</option>
+                            <option value="1">Tuesday</option>
+                            <option value="2" selected>Wednesday</option>
+                            <option value="3">Thursday</option>
+                            <option value="4">Friday</option>
+                            <option value="5">Saturday</option>
+                            <option value="6">Sunday</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Weekend?</label>
+                        <select name="is_weekend" required>
+                            <option value="0" selected>No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Night Time?</label>
+                        <select name="is_night" required>
+                            <option value="0" selected>No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>User Avg Amount (₹)</label>
+                        <input type="number" name="user_avg_amount" step="0.01" required value="10000">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>User Std Amount (₹)</label>
+                        <input type="number" name="user_std_amount" step="0.01" required value="5000">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>User Transaction Count</label>
+                        <input type="number" name="user_txn_count" required value="100">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Amount Deviation</label>
+                        <input type="number" name="amount_deviation" step="0.01" required value="1.0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Transaction Type</label>
+                        <select name="transaction_type_encoded" required>
+                            <option value="0" selected>PAYMENT</option>
+                            <option value="1">TRANSFER</option>
+                            <option value="2">CASH_OUT</option>
+                            <option value="3">DEBIT</option>
+                            <option value="4">CASH_IN</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Channel</label>
+                        <select name="channel_encoded" required>
+                            <option value="0" selected>Mobile App</option>
+                            <option value="1">Web</option>
+                            <option value="2">POS</option>
+                            <option value="3">ATM</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Latitude</label>
+                        <input type="number" name="location_lat" step="0.0001" required value="28.6139">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Longitude</label>
+                        <input type="number" name="location_lon" step="0.0001" required value="77.2090">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn">🔍 Check for Fraud</button>
+            </form>
+        </div>
+        
+        <div id="result" class="result">
+            <h2 id="resultText"></h2>
+            <div class="result-details">
+                <div class="result-item">
+                    <label>Fraud Probability</label>
+                    <div class="value" id="probability">-</div>
+                </div>
+                <div class="result-item">
+                    <label>Risk Level</label>
+                    <div class="value" id="riskLevel">-</div>
+                </div>
+                <div class="result-item">
+                    <label>Recommendation</label>
+                    <div class="value" id="recommendation" style="font-size: 1rem;">-</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="nav-links">
+            <a href="/analytics">📊 View Analytics</a>
+            <a href="/explainability">🔍 Model Explainability</a>
+            <a href="http://localhost:8000/docs" target="_blank">📖 API Docs</a>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('fraudForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = {};
+            
+            // Convert form data to numbers
+            for (let [key, value] of formData.entries()) {
+                data[key] = parseFloat(value);
+            }
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultDiv = document.getElementById('result');
+                const resultText = document.getElementById('resultText');
+                const probability = document.getElementById('probability');
+                const riskLevel = document.getElementById('riskLevel');
+                const recommendation = document.getElementById('recommendation');
+                
+                resultText.textContent = result.is_fraud ? '🚨 FRAUD DETECTED!' : '✅ Transaction Legitimate';
+                probability.textContent = result.fraud_percentage;
+                riskLevel.textContent = result.risk_level;
+                recommendation.textContent = result.recommendation;
+                
+                resultDiv.className = 'result show ' + (result.is_fraud ? 'fraud' : 'legitimate');
+                
+                // Scroll to result
+                resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                
+            } catch (error) {
+                alert('Error: ' + error.message + '\n\nMake sure the API is running on port 8000');
+            }
+        });
+    </script>
+</body>
+</html>

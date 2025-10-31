@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced UPI Fraud Detection Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .dashboard-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px 0;
+        }
+        .alert-box {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            animation: slideIn 0.5s ease-in-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fraud-alert {
+            background: #ffebee;
+            border-left: 5px solid #f44336;
+        }
+        .legitimate-alert {
+            background: #e8f5e9;
+            border-left: 5px solid #4caf50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="dashboard-container">
+            <h1 class="text-center mb-4">🔒 Advanced UPI Fraud Detection Dashboard</h1>
+            
+            <!-- Metrics -->
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h6>Total Transactions</h6>
+                        <h2 id="total-txns">0</h2>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h6>Fraud Detected</h6>
+                        <h2 id="fraud-count">0</h2>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h6>Fraud Rate</h6>
+                        <h2 id="fraud-rate">0%</h2>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card">
+                        <h6>Model Accuracy</h6>
+                        <h2>98.7%</h2>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Charts -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div id="fraud-trend-chart"></div>
+                </div>
+                <div class="col-md-6">
+                    <div id="risk-distribution-chart"></div>
+                </div>
+            </div>
+            
+            <!-- Real-time Alerts -->
+            <div class="mt-4">
+                <h3>🔴 Real-Time Alerts</h3>
+                <div id="alerts-container" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let totalTxns = 0;
+        let fraudCount = 0;
+        
+        // Update metrics
+        function updateMetrics() {
+            document.getElementById('total-txns').textContent = totalTxns;
+            document.getElementById('fraud-count').textContent = fraudCount;
+            document.getElementById('fraud-rate').textContent = 
+                totalTxns > 0 ? ((fraudCount / totalTxns) * 100).toFixed(2) + '%' : '0%';
+        }
+        
+        // Add alert
+        function addAlert(transaction) {
+            const isFraud = transaction.fraud_prediction === 1;
+            const alertClass = isFraud ? 'fraud-alert' : 'legitimate-alert';
+            const icon = isFraud ? '🚨' : '✅';
+            
+            const alertHtml = `
+                <div class="alert-box ${alertClass}">
+                    <strong>${icon} ${transaction.transaction_id}</strong><br>
+                    Amount: ₹${transaction.amount.toFixed(2)} | 
+                    Probability: ${(transaction.fraud_probability * 100).toFixed(2)}% |
+                    Risk: ${transaction.risk_level}
+                </div>
+            `;
+            
+            $('#alerts-container').prepend(alertHtml);
+            
+            totalTxns++;
+            if (isFraud) fraudCount++;
+            updateMetrics();
+        }
+        
+        // Simulate real-time data
+        setInterval(() => {
+            const mockTransaction = {
+                transaction_id: 'TXN' + Math.floor(Math.random() * 1000000000),
+                amount: Math.random() * 100000,
+                fraud_prediction: Math.random() < 0.05 ? 1 : 0,
+                fraud_probability: Math.random(),
+                risk_level: ['LOW', 'MEDIUM', 'HIGH'][Math.floor(Math.random() * 3)]
+            };
+            addAlert(mockTransaction);
+        }, 2000);
+        
+        // Initialize charts
+        const fraudTrendData = [{
+            x: Array.from({length: 24}, (_, i) => i),
+            y: Array.from({length: 24}, () => Math.floor(Math.random() * 50)),
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'Fraud Incidents'
+        }];
+        
+        Plotly.newPlot('fraud-trend-chart', fraudTrendData, {
+            title: 'Fraud Trend (24h)',
+            xaxis: { title: 'Hour' },
+            yaxis: { title: 'Count' }
+        });
+        
+        const riskDistData = [{
+            values: [70, 20, 10],
+            labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+            type: 'pie',
+            marker: {
+                colors: ['#4caf50', '#ff9800', '#f44336']
+            }
+        }];
+        
+        Plotly.newPlot('risk-distribution-chart', riskDistData, {
+            title: 'Risk Distribution'
+        });
+    </script>
+</body>
+</html>

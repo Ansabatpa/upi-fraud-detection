@@ -1,0 +1,52 @@
+# Application Configuration
+app:
+  name: "Advanced UPI Fraud Detection"
+  version: "2.0.0"
+  environment: "production"
+
+# Model Configuration
+model:
+  type: "ensemble"  # random_forest, xgboost, lightgbm, catboost, ensemble
+  save_path: "models/saved_models/"
+  retrain_interval_hours: 24
+  
+# Feature Engineering
+features:
+  temporal_features: true
+  behavioral_features: true
+  aggregation_windows: [5, 15, 30, 60]  # minutes
+  
+# Fraud Detection Thresholds
+detection:
+  high_risk_threshold: 0.8
+  medium_risk_threshold: 0.5
+  low_risk_threshold: 0.3
+  alert_on_high_risk: true
+  
+# Kafka Configuration
+kafka:
+  bootstrap_servers: "localhost:9092"
+  topics:
+    transactions: "payment-transactions"
+    fraud_alerts: "fraud-alerts"
+    predictions: "fraud-predictions"
+  consumer_group: "fraud-detection-group"
+  
+# Database Configuration
+database:
+  type: "sqlite"  # sqlite, postgresql, mongodb
+  connection_string: "sqlite:///fraud_detection.db"
+  
+# API Configuration
+api:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  cors_enabled: true
+  
+# Monitoring
+monitoring:
+  enabled: true
+  prometheus_port: 8000
+  log_level: "INFO"
+  log_file: "logs/fraud_detection.log"

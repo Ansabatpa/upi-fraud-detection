@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: fraud_detection_db
+    environment:
+      POSTGRES_USER: fraud_user
+      POSTGRES_PASSWORD: fraud_password
+      POSTGRES_DB: fraud_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - fraud_network
+    restart: unless-stopped
+
+  # API Service
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: fraud_detection_api
+    command: python src/api/production_main.py
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://fraud_user:fraud_password@postgres:5432/fraud_db
+      - SECRET_KEY=your-secret-key-change-this-in-production
+    depends_on:
+      - postgres
+    networks:
+      - fraud_network
+    volumes:
+      - ../models:/app/models
+      - ../logs:/app/logs
+    restart: unless-stopped
+
+  # Dashboard Service
+  dashboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: fraud_detection_dashboard
+    command: python dashboard/clean_dashboard.py
+    ports:
+      - "5000:5000"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      - api
+    networks:
+      - fraud_network
+    restart: unless-stopped
+
+networks:
+  fraud_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local

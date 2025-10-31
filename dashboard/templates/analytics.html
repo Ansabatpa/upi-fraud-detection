@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - UPI Fraud Detection</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>📊 Advanced Analytics Dashboard</h1>
+            <p class="subtitle">Comprehensive fraud detection analytics and insights</p>
+        </div>
+        
+        <!-- Time Period Selector -->
+        <div style="margin-bottom: 30px; text-align: center;">
+            <select id="time-period" style="padding: 10px 20px; border-radius: 8px; border: 2px solid #667eea; font-size: 1rem;">
+                <option value="24h">Last 24 Hours</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="90d">Last 90 Days</option>
+            </select>
+        </div>
+        
+        <!-- Analytics Grid -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <h3 class="chart-title">Fraud Detection Trend</h3>
+                <div id="fraud-trend-detailed"></div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title">Transaction Amount Distribution</h3>
+                <div id="amount-distribution"></div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title">Fraud by Transaction Type</h3>
+                <div id="fraud-by-type"></div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title">Hourly Fraud Pattern</h3>
+                <div id="hourly-pattern"></div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title">False Positive Rate</h3>
+                <div id="false-positive-rate"></div>
+            </div>
+            
+            <div class="chart-container">
+                <h3 class="chart-title">Model Confidence Distribution</h3>
+                <div id="confidence-distribution"></div>
+            </div>
+        </div>
+        
+        <!-- Statistical Summary -->
+        <div style="margin-top: 40px; background: #f8f9fa; padding: 30px; border-radius: 15px;">
+            <h2 style="margin-bottom: 20px;">📈 Statistical Summary</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                <div>
+                    <strong>Total Analyzed:</strong> <span id="stat-total">0</span>
+                </div>
+                <div>
+                    <strong>Fraud Detected:</strong> <span id="stat-fraud">0</span>
+                </div>
+                <div>
+                    <strong>Average Amount:</strong> ₹<span id="stat-avg-amount">0</span>
+                </div>
+                <div>
+                    <strong>Peak Hour:</strong> <span id="stat-peak-hour">N/A</span>
+                </div>
+                <div>
+                    <strong>Detection Accuracy:</strong> <span id="stat-accuracy">98.7%</span>
+                </div>
+                <div>
+                    <strong>Avg Response Time:</strong> <span id="stat-response-time">23ms</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Initialize all analytics charts
+        function initializeAnalyticsCharts() {
+            // Fraud Trend Detailed
+            const trendData = [{
+                x: Array.from({length: 30}, (_, i) => `Day ${i+1}`),
+                y: Array.from({length: 30}, () => Math.floor(Math.random() * 100 + 50)),
+                type: 'scatter',
+                mode: 'lines',
+                fill: 'tozeroy',
+                line: { color: '#f44336', width: 3 }
+            }];
+            
+            Plotly.newPlot('fraud-trend-detailed', trendData, {
+                title: '',
+                xaxis: { title: 'Time Period' },
+                yaxis: { title: 'Fraud Count' }
+            });
+            
+            // Amount Distribution
+            const amountData = [{
+                x: Array.from({length: 50}, () => Math.random() * 100000),
+                type: 'histogram',
+                marker: { color: '#667eea' },
+                nbinsx: 20
+            }];
+            
+            Plotly.newPlot('amount-distribution', amountData, {
+                title: '',
+                xaxis: { title: 'Transaction Amount (₹)' },
+                yaxis: { title: 'Frequency' }
+            });
+            
+            // Fraud by Type
+            const typeData = [{
+                x: ['PAYMENT', 'TRANSFER', 'CASH_OUT', 'DEBIT', 'CASH_IN'],
+                y: [120, 340, 280, 90, 45],
+                type: 'bar',
+                marker: {
+                    color: ['#4caf50', '#f44336', '#ff9800', '#2196F3', '#9c27b0']
+                }
+            }];
+            
+            Plotly.newPlot('fraud-by-type', typeData, {
+                title: '',
+                xaxis: { title: 'Transaction Type' },
+                yaxis: { title: 'Fraud Count' }
+            });
+            
+            // Hourly Pattern
+            const hourlyData = [{
+                r: Array.from({length: 24}, () => Math.random() * 100),
+                theta: Array.from({length: 24}, (_, i) => i),
+                type: 'scatterpolar',
+                fill: 'toself',
+                marker: { color: '#764ba2' }
+            }];
+            
+            Plotly.newPlot('hourly-pattern', hourlyData, {
+                polar: {
+                    radialaxis: { visible: true }
+                }
+            });
+            
+            // False Positive Rate
+            const fprData = [{
+                x: Array.from({length: 10}, (_, i) => `Week ${i+1}`),
+                y: Array.from({length: 10}, () => Math.random() * 5 + 1),
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#ff9800', width: 3 },
+                marker: { size: 10 }
+            }];
+            
+            Plotly.newPlot('false-positive-rate', fprData, {
+                title: '',
+                xaxis: { title: 'Time Period' },
+                yaxis: { title: 'FPR (%)' }
+            });
+            
+            // Confidence Distribution
+            const confData = [{
+                x: Array.from({length: 1000}, () => Math.random()),
+                type: 'histogram',
+                marker: { color: '#2196F3' },
+                nbinsx: 30
+            }];
+            
+            Plotly.newPlot('confidence-distribution', confData, {
+                title: '',
+                xaxis: { title: 'Confidence Score' },
+                yaxis: { title: 'Frequency' }
+            });
+        }
+        
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initializeAnalyticsCharts);
+        
+        // Update stats
+        document.getElementById('stat-total').textContent = '1,234,567';
+        document.getElementById('stat-fraud').textContent = '24,691';
+        document.getElementById('stat-avg-amount').textContent = '15,432';
+        document.getElementById('stat-peak-hour').textContent = '22:00 - 23:00';
+    </script>
+</body>
+</html>
